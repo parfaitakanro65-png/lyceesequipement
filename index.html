@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>BILAN DES ÉQUIPEMENTS DU MES — Lycées (LT POBÈ & LTA-AO)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts : Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- SheetJS (Excel .xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable (PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; background-color: #f8fafc; color: #0f172a; }
+
+    /* Animation vidéo de démarrage */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #splash-screen.hidden-splash {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splash-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(16, 185, 129, 0.35); }
+      50% { transform: scale(1.04); box-shadow: 0 0 45px rgba(250, 204, 21, 0.5); }
+    }
+    .emblem-glow { animation: pulseGlow 2.8s infinite ease-in-out; }
+
+    /* Masquage strict du code PIN */
+    .pin-masked {
+      -webkit-text-security: disc;
+      letter-spacing: 0.35em;
+    }
+
+    /* Infobulles fluides et responsives */
+    .tooltip-container { position: relative; display: inline-flex; align-items: center; }
+    .tooltip-box {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: 130%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      max-width: 85vw;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      z-index: 60;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      pointer-events: none;
+    }
+    .tooltip-container:hover .tooltip-box,
+    .tooltip-container:focus-within .tooltip-box {
+      visibility: visible;
+      opacity: 1;
+    }
+    @media (max-width: 640px) {
+      .tooltip-box {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 92vw;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       1. ÉCRAN VIDÉO DE DÉMARRAGE (MOTION DESIGN CANVAS)
+       ========================================================= -->
+  <div id="splash-screen">
+    <canvas id="splash-canvas"></canvas>
+    <div class="relative z-10 max-w-2xl w-full px-6 text-center text-white">
+      <!-- Drapeau tricolore stylisé -->
+      <div class="mx-auto w-24 h-1.5 rounded-full overflow-hidden flex mb-6 shadow-lg">
+        <div class="w-1/3 bg-emerald-500"></div>
+        <div class="w-1/3 bg-amber-400"></div>
+        <div class="w-1/3 bg-rose-600"></div>
+      </div>
+
+      <!-- Emblème animé -->
+      <div class="emblem-glow mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-600 to-slate-900 border border-emerald-400/40 flex items-center justify-center mb-6">
+        <i class="fa-solid fa-graduation-cap text-3xl text-amber-300"></i>
+      </div>
+
+      <p class="text-xs sm:text-sm uppercase tracking-[0.25em] text-emerald-300 font-semibold mb-2">
+        Ministère des Enseignements Secondaire, Technique et de la Formation Professionnelle
+      </p>
+      <h1 class="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-emerald-100 to-amber-200 mb-3">
+        BILAN DES ÉQUIPEMENTS DU MES — LYCÉES
+      </h1>
+      <p id="splash-typewriter" class="text-sm sm:text-base text-slate-300 min-h-[28px] mb-7 font-medium"></p>
+
+      <!-- Barre de progression -->
+      <div class="max-w-md mx-auto mb-7">
+        <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+          <span>Initialisation de la plateforme des Lycées...</span>
+          <span id="splash-percent">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="splash-progress" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-400 w-0 transition-all duration-150"></div>
+        </div>
+      </div>
+
+      <button type="button" onclick="enterPlatform()" class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-sm sm:text-base shadow-xl shadow-emerald-950/60 transition cursor-pointer">
+        <span>Accéder à la plateforme Lycées</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. BARRE DE NAVIGATION SUPÉRIEURE
+       ========================================================= -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Logo & Titre -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goToView('home')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-700 to-slate-900 text-white flex items-center justify-center shadow">
+          <i class="fa-solid fa-boxes-stacked text-lg text-amber-300"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">BILAN DES ÉQUIPEMENTS DU MES — LYCÉES</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="sync-status-text">Base commune active</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openNoticeModal()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-book-open"></i>
+          <span class="hidden sm:inline">Notice ME LIRE</span>
+        </button>
+
+        <button type="button" onclick="openShareModal()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span class="hidden sm:inline">Partager</span>
+        </button>
+
+        <button type="button" onclick="openAdminModal()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-user-shield text-amber-400"></i>
+          <span>Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       3. CONTENEUR PRINCIPAL DES VUES
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+    <!-- =======================================================
+         VUE A : ACCUEIL & IDENTIFICATION DU LYCÉE
+         ======================================================= -->
+    <section id="view-home" class="space-y-6">
+      <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden">
+        <div class="max-w-3xl relative z-10">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold mb-4">
+            <i class="fa-solid fa-building-columns"></i> Lycées Techniques et Agricoles — Plateau
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight mb-3">
+            Collecte officielle du bilan des équipements et besoins des Lycées
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Chaque Proviseur est invité à sélectionner sa commune (<strong>POBE</strong> ou <strong>ADJA-OUERE</strong>) et son lycée (<strong>LT POBE</strong> ou <strong>LTA-AO</strong>) pour consulter la notice méthodologique et renseigner les deux rubriques réglementaires.
+          </p>
+        </div>
+      </div>
+
+      <!-- Carte de sélection Commune / Lycée -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8 max-w-3xl mx-auto">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg font-bold">
+            <i class="fa-solid fa-location-dot"></i>
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Identification du Lycée</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Renseignez votre commune puis votre lycée pour accéder aux éléments de réponse.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Sélecteur Commune -->
+          <div>
+            <label for="select-commune" class="block text-sm font-semibold text-slate-700 mb-2">
+              1. Commune <span class="text-rose-600">*</span>
+            </label>
+            <select id="select-commune" onchange="onCommuneChange()" class="w-full px-4 py-3.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 font-medium text-sm sm:text-base transition">
+              <option value="">-- Choisir une commune --</option>
+              <option value="POBE">POBE</option>
+              <option value="ADJA-OUERE">ADJA-OUERE</option>
+            </select>
+          </div>
+
+          <!-- Sélecteur Établissement -->
+          <div>
+            <label for="select-etablissement" class="block text-sm font-semibold text-slate-700 mb-2">
+              2. Établissement (Lycée) <span class="text-rose-600">*</span>
+            </label>
+            <select id="select-etablissement" onchange="onEtablissementChange()" disabled class="w-full px-4 py-3.5 rounded-xl border border-slate-300 bg-slate-100 disabled:opacity-60 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 font-medium text-sm sm:text-base transition">
+              <option value="">-- Sélectionnez d'abord la commune --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Résumé sélection et bouton continuer -->
+        <div class="mt-6 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div id="selection-badge" class="text-xs sm:text-sm text-slate-500 flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-slate-400"></i>
+            <span>Aucun lycée sélectionné</span>
+          </div>
+          <button id="btn-start-notice" type="button" onclick="proceedToNotice()" disabled class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-2 transition">
+            <span>Continuer vers la notice « ME LIRE »</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VUE B : NOTICE MÉTHODOLOGIQUE OBLIGATOIRE ("ME LIRE")
+         ======================================================= -->
+    <section id="view-notice" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">
+              <i class="fa-solid fa-triangle-exclamation"></i> Lecture obligatoire avant saisie
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">ME LIRE — Notice de clarification</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Lycée concerné : <strong id="notice-school-label" class="text-emerald-700"></strong>
+            </p>
+          </div>
+
+          <!-- Recherche dans la notice -->
+          <div class="w-full md:w-72">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input type="text" id="notice-search" oninput="filterNoticeTable()" placeholder="Rechercher un terme..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau des expressions et clarifications -->
+        <div class="mt-5 overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-xs sm:text-sm uppercase">
+                <th class="py-3.5 px-4 font-semibold w-1/3">Expression</th>
+                <th class="py-3.5 px-4 font-semibold">Clarification officielle</th>
+              </tr>
+            </thead>
+            <tbody id="notice-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Case d'attestation de lecture -->
+        <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <label class="flex items-start gap-3 cursor-pointer select-none">
+            <input type="checkbox" id="checkbox-notice-read" onchange="toggleNoticeProceed()" class="mt-1 w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span class="text-xs sm:text-sm font-semibold text-emerald-950">
+              J’ai lu attentivement l’ensemble des définitions et codifications de la rubrique « ME LIRE » et je m’engage à les respecter lors de la saisie des données de mon lycée.
+            </span>
+          </label>
+
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button type="button" onclick="goToView('home')" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
+              Retour
+            </button>
+            <button id="btn-access-forms" type="button" onclick="goToView('forms')" disabled class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-2">
+              <span>Accéder aux formulaires</span>
+              <i class="fa-solid fa-check-circle"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VUE C : FORMULAIRES DE COLLECTE (RUBRIQUES 1 ET 2)
+         ======================================================= -->
+    <section id="view-forms" class="hidden space-y-6">
+      <!-- Bandeau établissement actif -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" id="active-commune-badge">COMMUNE</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" id="active-school-title">Lycée</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="goToView('notice')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-book"></i> Relire la notice
+          </button>
+          <button type="button" onclick="goToView('home')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-repeat"></i> Changer de lycée
+          </button>
+        </div>
+      </div>
+
+      <!-- Onglets Rubrique 1 / Rubrique 2 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="tab-btn-1" type="button" onclick="switchFormTab(1)" class="p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-left shadow-sm transition flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase font-bold opacity-90">Rubrique 1</div>
+            <div class="text-sm sm:text-base font-extrabold">1 - BILAN DE L’EXISTANT</div>
+          </div>
+          <span id="count-tab-1" class="px-3 py-1 rounded-full bg-white/20 text-xs font-extrabold">0</span>
+        </button>
+
+        <button id="tab-btn-2" type="button" onclick="switchFormTab(2)" class="p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 hover:border-emerald-400 text-left shadow-sm transition flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase font-bold text-slate-500">Rubrique 2</div>
+            <div class="text-sm sm:text-base font-extrabold">2 - BESOINS EXPRIMÉS (3 DERNIÈRES ANNÉES)</div>
+          </div>
+          <span id="count-tab-2" class="px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-extrabold">0</span>
+        </button>
+      </div>
+
+      <!-- =====================================================
+           ONGLET 1 : BILAN DE L'EXISTANT
+           ===================================================== -->
+      <div id="panel-rubrique-1" class="space-y-6">
+        <form id="form-existant" onsubmit="submitExistant(event)" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-lg font-extrabold text-slate-900">Enregistrer un équipement existant</h3>
+            <p class="text-xs text-slate-500">Respectez strictement les codes indiqués (1 = Oui, 0 = Non ; État : 0 à 4).</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Désignation -->
+            <div class="sm:col-span-2 lg:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                Désignation de l'équipement <span class="text-rose-600">*</span>
+                <span class="tooltip-container ml-1 text-slate-400"><i class="fa-solid fa-circle-question"></i><span class="tooltip-box">Dénomination précise, normalisée et non ambiguë enregistrée dans l'inventaire.</span></span>
+              </label>
+              <input type="text" id="ex-designation" required placeholder="Ex: Machine-outil, Équipement laboratoire, Ordinateur..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Année d'acquisition -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Année d'acquisition <span class="text-rose-600">*</span></label>
+              <input type="number" id="ex-annee" required min="1960" max="2030" placeholder="Ex: 2022" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- En stock ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                En stock ? (1=Oui, 0=Non) <span class="text-rose-600">*</span>
+              </label>
+              <select id="ex-stock" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="0">0 - Non (affecté / hors magasin)</option>
+                <option value="1">1 - Oui (conservé en magasin/réserve)</option>
+              </select>
+            </div>
+
+            <!-- Déjà mis en service une fois ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                Déjà mis en service une fois ? <span class="text-rose-600">*</span>
+              </label>
+              <select id="ex-deja-service" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="1">1 - Oui</option>
+                <option value="0">0 - Non</option>
+              </select>
+            </div>
+
+            <!-- Date de mise en service -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Date de mise en service</label>
+              <input type="date" id="ex-date-service" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- État actuel -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                État actuel (0 à 4) <span class="text-rose-600">*</span>
+              </label>
+              <select id="ex-etat" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="4">4 - Neuf</option>
+                <option value="3" selected>3 - Bon</option>
+                <option value="2">2 - Moyen</option>
+                <option value="1">1 - Mauvais</option>
+                <option value="0">0 - Hors d’usage</option>
+              </select>
+            </div>
+
+            <!-- Structure utilisatrice -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                Structure utilisatrice (nom du lycée) <span class="text-rose-600">*</span>
+              </label>
+              <input type="text" id="ex-structure" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 font-semibold text-sm" />
+            </div>
+
+            <!-- Réformé ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Réformé ? (1=Oui, 0=Non) <span class="text-rose-600">*</span></label>
+              <select id="ex-reforme" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="0">0 - Non</option>
+                <option value="1">1 - Oui</option>
+              </select>
+            </div>
+
+            <!-- Dépôt ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Dépôt ? (1=Oui, 0=Non) <span class="text-rose-600">*</span></label>
+              <select id="ex-depot" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="0">0 - Non</option>
+                <option value="1">1 - Oui</option>
+              </select>
+            </div>
+
+            <!-- En sortie temporaire ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">En sortie temporaire ? (1=Oui, 0=Non) <span class="text-rose-600">*</span></label>
+              <select id="ex-sortie-temp" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="0">0 - Non</option>
+                <option value="1">1 - Oui</option>
+              </select>
+            </div>
+
+            <!-- Disponibilité effective -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Disponibilité effective (1=Oui, 0=Non) <span class="text-rose-600">*</span></label>
+              <select id="ex-disponible" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="1">1 - Oui (immédiatement utilisable)</option>
+                <option value="0">0 - Non</option>
+              </select>
+            </div>
+
+            <!-- En réparation ? -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">En réparation ? (1=Oui, 0=Non) <span class="text-rose-600">*</span></label>
+              <select id="ex-reparation" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="0">0 - Non</option>
+                <option value="1">1 - Oui</option>
+              </select>
+            </div>
+
+            <!-- Observations -->
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Observations</label>
+              <input type="text" id="ex-observations" placeholder="Précisions complémentaires éventuelles..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow inline-flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>Ajouter au Bilan de l’existant</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Liste des équipements enregistrés -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h4 class="text-base font-extrabold text-slate-900 mb-4">Équipements enregistrés pour ce lycée</h4>
+          <!-- Vue Desktop -->
+          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th class="p-3">Désignation</th>
+                  <th class="p-3">Année</th>
+                  <th class="p-3">Stock</th>
+                  <th class="p-3">Mis en serv.</th>
+                  <th class="p-3">Date serv.</th>
+                  <th class="p-3">État</th>
+                  <th class="p-3">Réf/Dép/Sort</th>
+                  <th class="p-3">Dispo/Rép</th>
+                  <th class="p-3">Observations</th>
+                  <th class="p-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-existant" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <!-- Vue Mobile (Cartes empilées) -->
+          <div id="mobile-cards-existant" class="md:hidden space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           ONGLET 2 : BESOINS EN ÉQUIPEMENTS (3 DERNIÈRES ANNÉES)
+           ===================================================== -->
+      <div id="panel-rubrique-2" class="hidden space-y-6">
+        <form id="form-besoins" onsubmit="submitBesoin(event)" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-lg font-extrabold text-slate-900">Enregistrer un besoin exprimé au MES (3 dernières années)</h3>
+            <p class="text-xs text-slate-500">Renseignez les quantités demandées, satisfaites et le coût unitaire estimatif en FCFA.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Désignation -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Désignation de l'équipement <span class="text-rose-600">*</span></label>
+              <input type="text" id="be-designation" required placeholder="Ex: Équipements d'atelier, Matériel agricole, Tables-bancs..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Année d'expression -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Année d'expression <span class="text-rose-600">*</span></label>
+              <select id="be-annee" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500">
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+                <option value="2023">2023</option>
+              </select>
+            </div>
+
+            <!-- Coût unitaire estimatif -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Coût unitaire estimatif (FCFA) <span class="text-rose-600">*</span></label>
+              <input type="number" id="be-cout" required min="0" step="1" placeholder="Ex: 150000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Quantité demandée -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Quantité demandée <span class="text-rose-600">*</span></label>
+              <input type="number" id="be-qte-demandee" required min="1" step="1" placeholder="Ex: 20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Quantité satisfaite -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Quantité satisfaite <span class="text-rose-600">*</span></label>
+              <input type="number" id="be-qte-satisfaite" required min="0" step="1" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <!-- Structure demanderesse -->
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Structure demanderesse (Nom du lycée) <span class="text-rose-600">*</span></label>
+              <input type="text" id="be-structure" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 font-semibold text-sm" />
+            </div>
+
+            <!-- Observations -->
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Observations</label>
+              <input type="text" id="be-observations" placeholder="Précisions sur la filière, l'urgence, l'unité ou la satisfaction..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow inline-flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>Ajouter aux Besoins exprimés</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Liste des besoins enregistrés -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h4 class="text-base font-extrabold text-slate-900 mb-4">Besoins exprimés enregistrés pour ce lycée</h4>
+          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th class="p-3">Désignation</th>
+                  <th class="p-3">Année</th>
+                  <th class="p-3">Coût unitaire</th>
+                  <th class="p-3">Qté demandée</th>
+                  <th class="p-3">Qté satisfaite</th>
+                  <th class="p-3">Coût total est.</th>
+                  <th class="p-3">Observations</th>
+                  <th class="p-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-besoins" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div id="mobile-cards-besoins" class="md:hidden space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VUE D : ESPACE ADMINISTRATEUR (SYNTHÈSE & EXPORTS PDF/EXCEL)
+         ======================================================= -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold mb-2">
+            <i class="fa-solid fa-shield-halved"></i> Supervision des Lycées — Accès Sécurisé
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Tableau de bord Administrateur — Lycées</h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">Consolidation des bilans de l'existant et des besoins exprimés pour LT POBÈ et LTA-AO.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="exportToExcel()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-file-excel text-base"></i>
+            <span>Exporter Excel (.xlsx)</span>
+          </button>
+          <button type="button" onclick="exportToPDF()" class="px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shadow inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-file-pdf text-base"></i>
+            <span>Générer Rapport PDF</span>
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700 inline-flex items-center gap-2">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Quitter</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicateurs clés (KPI) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Lycées renseignés</div>
+          <div id="kpi-schools" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0 / 2</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Équipements existants</div>
+          <div id="kpi-existant" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Lignes de besoins</div>
+          <div id="kpi-besoins" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Budget estimatif total</div>
+          <div id="kpi-budget" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1">0 FCFA</div>
+        </div>
+      </div>
+
+      <!-- Filtres administrateur -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Filtrer par Commune</label>
+          <select id="admin-filter-commune" onchange="onAdminFilterCommuneChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="ALL">Toutes les communes (2)</option>
+            <option value="POBE">POBE</option>
+            <option value="ADJA-OUERE">ADJA-OUERE</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Filtrer par Lycée</label>
+          <select id="admin-filter-school" onchange="renderAdminTables()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="ALL">Tous les lycées (2)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Rubrique affichée</label>
+          <select id="admin-filter-rubrique" onchange="renderAdminTables()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="BOTH">Les 2 rubriques (Existant + Besoins)</option>
+            <option value="EXISTANT">1 - Bilan de l'existant uniquement</option>
+            <option value="BESOINS">2 - Besoins exprimés uniquement</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tableaux consolidés -->
+      <div id="admin-section-existant" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mb-3">1 - Synthèse consolidée du Bilan de l’existant (Lycées)</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-white uppercase">
+              <tr>
+                <th class="p-3">Commune</th>
+                <th class="p-3">Lycée</th>
+                <th class="p-3">Désignation</th>
+                <th class="p-3">Année</th>
+                <th class="p-3">Stock</th>
+                <th class="p-3">Mis en serv.</th>
+                <th class="p-3">Date serv.</th>
+                <th class="p-3">État</th>
+                <th class="p-3">Réf.</th>
+                <th class="p-3">Dépôt</th>
+                <th class="p-3">Sortie</th>
+                <th class="p-3">Dispo</th>
+                <th class="p-3">Rép.</th>
+                <th class="p-3">Observations</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody-existant" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="admin-section-besoins" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mb-3">2 - Synthèse consolidée des Besoins exprimés (3 dernières années)</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-white uppercase">
+              <tr>
+                <th class="p-3">Commune</th>
+                <th class="p-3">Structure demanderesse</th>
+                <th class="p-3">Désignation</th>
+                <th class="p-3">Année</th>
+                <th class="p-3">Coût unitaire</th>
+                <th class="p-3">Qté demandée</th>
+                <th class="p-3">Qté satisfaite</th>
+                <th class="p-3">Reliquat</th>
+                <th class="p-3">Total estimatif</th>
+                <th class="p-3">Observations</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody-besoins" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PIED DE PAGE
+       ========================================================= -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+    Plateforme « BILAN DES ÉQUIPEMENTS DU MES — LYCÉES » (LT POBÈ & LTA-AO) — Collecte & Synthèse officielle
+  </footer>
+
+  <!-- =========================================================
+       MODALE CONNEXION ADMINISTRATEUR (PIN STRICTEMENT VOILÉ)
+       ========================================================= -->
+  <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Accès Administrateur</h3>
+            <p class="text-xs text-slate-500">Saisissez le code secret de supervision</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="admin-pin-input" class="block text-xs font-bold text-slate-700 mb-1.5">Code PIN confidentiel</label>
+          <input
+            type="password"
+            id="admin-pin-input"
+            inputmode="numeric"
+            autocomplete="off"
+            oncopy="return false"
+            onpaste="return false"
+            oncut="return false"
+            placeholder="••••"
+            required
+            class="pin-masked w-full px-4 py-3.5 rounded-xl border border-slate-300 text-center text-xl font-bold focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+          />
+          <p id="admin-login-error" class="hidden text-xs font-semibold text-rose-600 mt-2"></p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">
+            Annuler
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow">
+            Déverrouiller
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALE NOTICE RAPIDE ("ME LIRE")
+       ========================================================= -->
+  <div id="modal-notice-quick" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">ME LIRE — Aide-mémoire des définitions</h3>
+        <button type="button" onclick="closeNoticeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modal-notice-body" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALE PARTAGE & DIFFUSION
+       ========================================================= -->
+  <div id="modal-share" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 text-base">Partager la plateforme Lycées</h3>
+        <button type="button" onclick="closeShareModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">
+        Transmettez ce lien aux Proviseurs du <strong>LT POBÈ</strong> et du <strong>LTA-AO</strong> pour qu’ils renseignent leurs fiches directement depuis leur téléphone ou ordinateur.
+      </p>
+      <div class="flex items-center gap-2">
+        <input type="text" id="share-url-input" readonly class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-700" />
+        <button type="button" onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+          Copier
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="shareViaWhatsApp()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp
+        </button>
+        <button type="button" onclick="nativeWebShare()" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2">
+          <i class="fa-solid fa-share-from-square"></i> Partage mobile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST DE NOTIFICATION
+       ========================================================= -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-message">Opération effectuée</span>
+  </div>
+
+  <!-- =========================================================
+       LOGIQUE APPLICATIVE & SYNCHRONISATION BASE COMMUNE LYCÉES
+       ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ---------------------------------------------------------
+    // 1. DONNÉES DE RÉFÉRENCE : LYCÉES PAR COMMUNE
+    // ---------------------------------------------------------
+    const ETABLISSEMENTS_PAR_COMMUNE = {
+      "POBE": [
+        "LT POBE"
+      ],
+      "ADJA-OUERE": [
+        "LTA-AO"
+      ]
+    };
+
+    // ---------------------------------------------------------
+    // 2. NOTICE MÉTHODOLOGIQUE "ME LIRE" (18 DÉFINITIONS)
+    // ---------------------------------------------------------
+    const NOTICE_DEFINITIONS = [
+      { expression: "Équipement", clarification: "Bien mobilier ou immobilier durable acquis ou détenu par une administration, une entreprise ou un organisme pour l'exercice de ses activités. Contrairement aux consommables, il n'est pas destiné à être consommé immédiatement mais à être utilisé pendant plusieurs périodes. C’est aussi l'ensemble des biens corporels durables nécessaires au fonctionnement des services ou à la production." },
+      { expression: "Désignation de l’équipement", clarification: "Dénomination précise, normalisée et non ambiguë permettant d’identifier un équipement dans les documents de gestion et de comptabilité matière. Elle décrit l'appellation exacte du bien afin de le distinguer des autres équipements du patrimoine. C'est aussi l’intitulé normalisé, précis et standardisé sous lequel un bien meuble durable est officiellement enregistré dans l'inventaire de l'État ou d'une collectivité." },
+      { expression: "En stock", clarification: "Oui ou non (1 ou 0) : Situation d'un bien ou d'un article conservé en magasin ou en réserve et non encore affecté à un utilisateur." },
+      { expression: "Déjà mis en service une fois ?", clarification: "Oui ou non (1 ou 0) : Indication permettant de savoir si l'équipement a déjà fait l'objet d'une affectation ou d'une utilisation opérationnelle." },
+      { expression: "Date de mise en service", clarification: "Date à laquelle un équipement commence effectivement à être utilisé par la structure bénéficiaire." },
+      { expression: "État actuel", clarification: "État physique constaté, notamment lors des inventaires, et le degré d’usure ou de vétusté. Modalités codifiées : 0 = Hors d’usage ; 1 = Mauvais ; 2 = Moyen ; 3 = Bon ; 4 = Neuf." },
+      { expression: "Structure utilisatrice", clarification: "Service, direction ou entité (nom de l’établissement) à laquelle le bien est affecté pour ses activités." },
+      { expression: "Réformé ?", clarification: "Oui ou non (1 ou 0) : Mention indiquant qu'un bien a été retiré définitivement du patrimoine exploitable en raison de son usure, de son obsolescence ou de son inutilité." },
+      { expression: "Dépôt ?", clarification: "Oui ou non (1 ou 0) : Indication qu'un bien est placé en dépôt auprès d'un tiers ou conservé dans un lieu de stockage identifié." },
+      { expression: "En sortie temporaire ?", clarification: "Oui ou non (1 ou 0) si le bien a quitté temporairement la structure pour réparation, prêt entre détenteurs ou location de matériel. Il reste dans le patrimoine et la sortie est suivie par un bordereau de mouvements divers. Ce n’est pas une sortie définitive." },
+      { expression: "Disponibilité effective", clarification: "Oui ou non (1 ou 0) : État indiquant qu'un bien est immédiatement utilisable et accessible pour les besoins du service." },
+      { expression: "En réparation ?", clarification: "Oui ou non (1 ou 0) : Mention indiquant qu'un équipement est temporairement indisponible parce qu'il fait l'objet d'une maintenance corrective ou préventive." },
+      { expression: "Observations", clarification: "Champ destiné à consigner toute information complémentaire utile concernant la situation ou le suivi du bien." },
+      { expression: "Année d’expression", clarification: "L’année au titre de laquelle le besoin est exprimé. Pour la comptabilité des matières, l’exercice couvre l’année civile, du 1er janvier au 31 décembre." },
+      { expression: "Quantité demandée", clarification: "Le nombre d’unités demandées par la structure. Précisez l’unité : les matières sont entrées en unité simple ou collective." },
+      { expression: "Structure demanderesse", clarification: "La structure (nom de l’établissement) qui exprime le besoin. Elle peut différer de la structure utilisatrice finale." },
+      { expression: "Quantité satisfaite", clarification: "Nombre d'unités effectivement mises à disposition pour couvrir le besoin exprimé." },
+      { expression: "Quantité satisfaite par acquisition", clarification: "Les unités achetées ou reçues pour répondre au besoin. Elles entrent d’abord au patrimoine par un ordre d’entrée, puis sont affectées." }
+    ];
+
+    const ETAT_LABELS = {
+      "0": "0 - Hors d’usage",
+      "1": "1 - Mauvais",
+      "2": "2 - Moyen",
+      "3": "3 - Bon",
+      "4": "4 - Neuf"
+    };
+
+    // ---------------------------------------------------------
+    // 3. ÉTAT GLOBAL DE L'APPLICATION & SYNCHRONISATION FIRESTORE
+    // ---------------------------------------------------------
+    let selectedCommune = "";
+    let selectedEtablissement = "";
+    let existantRecords = [];
+    let besoinsRecords = [];
+    let isAdminAuthenticated = false;
+    let failedAttempts = 0;
+    let lockoutUntil = 0;
+
+    let db = null;
+    let currentUser = null;
+    const appId = typeof __app_id !== "undefined" ? __app_id : "bilan-equipements-mes-lycees";
+
+    // =========================================================================
+    // CONFIGURATION FIREBASE POUR HÉBERGEMENT GITHUB PAGES :
+    // Identifiants du projet "bilan-equipements-mes" configurés
+    // =========================================================================
+    const GITHUB_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyArfZj9giDkja9c1sAyMqzTcNVRN77rgsE",
+      authDomain: "bilan-equipements-mes.firebaseapp.com",
+      projectId: "bilan-equipements-mes",
+      storageBucket: "bilan-equipements-mes.firebasestorage.app",
+      messagingSenderId: "399665541365",
+      appId: "1:399665541365:web:acea81a4fa101f480855bc"
+    };
+
+    async function initCloudSync() {
+      try {
+        let firebaseConfig = null;
+
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (
+          GITHUB_FIREBASE_CONFIG.apiKey &&
+          !GITHUB_FIREBASE_CONFIG.apiKey.startsWith("REMPLACER_")
+        ) {
+          firebaseConfig = GITHUB_FIREBASE_CONFIG;
+        }
+
+        if (!firebaseConfig) {
+          setSyncStatus("Mode local actif", "amber");
+          return;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+
+        setSyncStatus("Base commune synchronisée", "emerald");
+
+        // Écoute temps réel de la collection publique Bilan de l'existant (Lycées)
+        const colExistant = collection(db, "artifacts", appId, "public", "data", "lycees_bilan_existant");
+        onSnapshot(colExistant, (snapshot) => {
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          existantRecords = items;
+          refreshAllViews();
+        }, (err) => {
+          console.error("Erreur sync existant:", err);
+          setSyncStatus("Synchronisation limitée", "amber");
+        });
+
+        // Écoute temps réel de la collection publique Besoins exprimés (Lycées)
+        const colBesoins = collection(db, "artifacts", appId, "public", "data", "lycees_bilan_besoins");
+        onSnapshot(colBesoins, (snapshot) => {
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          besoinsRecords = items;
+          refreshAllViews();
+        }, (err) => {
+          console.error("Erreur sync besoins:", err);
+        });
+      } catch (e) {
+        console.warn("Bascule en mémoire locale:", e);
+        setSyncStatus("Mode session local", "amber");
+      }
+    }
+
+    function setSyncStatus(label, color) {
+      const textEl = document.getElementById("sync-status-text");
+      const badgeEl = document.getElementById("sync-badge");
+      if (textEl) textEl.textContent = label;
+      if (badgeEl) {
+        badgeEl.className = color === "emerald"
+          ? "inline-flex items-center gap-1.5 text-emerald-700 font-medium"
+          : "inline-flex items-center gap-1.5 text-amber-700 font-medium";
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. ANIMATION VIDÉO DE DÉMARRAGE (CANVAS PARTICULES)
+    // ---------------------------------------------------------
+    let splashAnimId = null;
+
+    function startSplashAnimation() {
+      const canvas = document.getElementById("splash-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      const colors = ["#10b981", "#facc15", "#e11d48", "#38bdf8"];
+      const particles = Array.from({ length: 48 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 1.1,
+        vy: (Math.random() - 0.5) * 1.1,
+        r: Math.random() * 2.5 + 1.5,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dist = Math.hypot(p.x - q.x, p.y - q.y);
+            if (dist < 130) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(148, 163, 184, ${0.22 * (1 - dist / 130)})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        splashAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+
+      const subtitle = "Recensement du patrimoine matériel et expression des besoins — LT POBÈ & LTA-AO";
+      const twEl = document.getElementById("splash-typewriter");
+      const progEl = document.getElementById("splash-progress");
+      const pctEl = document.getElementById("splash-percent");
+      let step = 0;
+      const timer = setInterval(() => {
+        step += 2;
+        if (step > 100) step = 100;
+        if (progEl) progEl.style.width = step + "%";
+        if (pctEl) pctEl.textContent = step + "%";
+        const charCount = Math.floor((step / 100) * subtitle.length);
+        if (twEl) twEl.textContent = subtitle.slice(0, charCount);
+        if (step >= 100) clearInterval(timer);
+      }, 45);
+    }
+
+    window.enterPlatform = function () {
+      const splash = document.getElementById("splash-screen");
+      if (splash) splash.classList.add("hidden-splash");
+      if (splashAnimId) cancelAnimationFrame(splashAnimId);
+    };
+
+    // ---------------------------------------------------------
+    // 5. NAVIGATION & SÉLECTION COMMUNE / LYCÉE
+    // ---------------------------------------------------------
+    window.goToView = function (viewName) {
+      ["home", "notice", "forms", "admin"].forEach((v) => {
+        const el = document.getElementById("view-" + v);
+        if (el) el.classList.add("hidden");
+      });
+      const target = document.getElementById("view-" + viewName);
+      if (target) target.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.onCommuneChange = function () {
+      const communeSelect = document.getElementById("select-commune");
+      const schoolSelect = document.getElementById("select-etablissement");
+      const btnStart = document.getElementById("btn-start-notice");
+      const badge = document.getElementById("selection-badge");
+
+      selectedCommune = communeSelect.value;
+      selectedEtablissement = "";
+      btnStart.disabled = true;
+
+      schoolSelect.innerHTML = '<option value="">-- Choisir un lycée --</option>';
+
+      if (!selectedCommune || !Array.isArray(ETABLISSEMENTS_PAR_COMMUNE[selectedCommune])) {
+        schoolSelect.disabled = true;
+        schoolSelect.innerHTML = '<option value="">-- Sélectionnez d\'abord la commune --</option>';
+        badge.innerHTML = '<i class="fa-solid fa-circle-info text-slate-400"></i><span>Aucun lycée sélectionné</span>';
+        return;
+      }
+
+      const list = ETABLISSEMENTS_PAR_COMMUNE[selectedCommune];
+      list.forEach((etab) => {
+        const opt = document.createElement("option");
+        opt.value = etab;
+        opt.textContent = etab;
+        schoolSelect.appendChild(opt);
+      });
+
+      schoolSelect.disabled = false;
+      if (list.length === 1) {
+        schoolSelect.value = list[0];
+        onEtablissementChange();
+      } else {
+        badge.innerHTML = `<i class="fa-solid fa-map-pin text-emerald-600"></i><span>Commune : <strong>${selectedCommune}</strong></span>`;
+      }
+    };
+
+    window.onEtablissementChange = function () {
+      const schoolSelect = document.getElementById("select-etablissement");
+      const btnStart = document.getElementById("btn-start-notice");
+      const badge = document.getElementById("selection-badge");
+
+      selectedEtablissement = schoolSelect.value;
+      if (selectedCommune && selectedEtablissement) {
+        btnStart.disabled = false;
+        badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i><span><strong>${selectedCommune}</strong> — <strong>${selectedEtablissement}</strong></span>`;
+      } else {
+        btnStart.disabled = true;
+      }
+    };
+
+    window.proceedToNotice = function () {
+      if (!selectedCommune || !selectedEtablissement) return;
+      document.getElementById("notice-school-label").textContent = `${selectedEtablissement} (${selectedCommune})`;
+      document.getElementById("active-commune-badge").textContent = `COMMUNE DE ${selectedCommune}`;
+      document.getElementById("active-school-title").textContent = selectedEtablissement;
+      document.getElementById("ex-structure").value = selectedEtablissement;
+      document.getElementById("be-structure").value = selectedEtablissement;
+      refreshSchoolTablesAndCounters();
+      goToView("notice");
+    };
+
+    // ---------------------------------------------------------
+    // 6. RENDU DE LA NOTICE "ME LIRE"
+    // ---------------------------------------------------------
+    function renderNoticeDefinitions(filterText = "") {
+      const tbody = document.getElementById("notice-tbody");
+      const modalBody = document.getElementById("modal-notice-body");
+      const query = filterText.trim().toLowerCase();
+
+      const filtered = NOTICE_DEFINITIONS.filter(
+        (item) =>
+          item.expression.toLowerCase().includes(query) ||
+          item.clarification.toLowerCase().includes(query)
+      );
+
+      if (tbody) {
+        tbody.innerHTML = filtered
+          .map(
+            (item, idx) => `
+            <tr class="${idx % 2 === 0 ? "bg-white" : "bg-slate-50/70"} hover:bg-emerald-50/50 transition">
+              <td class="py-3.5 px-4 font-bold text-slate-900 align-top">${item.expression}</td>
+              <td class="py-3.5 px-4 text-slate-700 leading-relaxed">${item.clarification}</td>
+            </tr>`
+          )
+          .join("");
+      }
+
+      if (modalBody && !filterText) {
+        modalBody.innerHTML = NOTICE_DEFINITIONS.map(
+          (item) => `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="font-extrabold text-emerald-800 mb-1">${item.expression}</div>
+            <div class="text-slate-700 leading-relaxed">${item.clarification}</div>
+          </div>`
+        ).join("");
+      }
+    }
+
+    window.filterNoticeTable = function () {
+      const val = document.getElementById("notice-search").value;
+      renderNoticeDefinitions(val);
+    };
+
+    window.toggleNoticeProceed = function () {
+      const checked = document.getElementById("checkbox-notice-read").checked;
+      document.getElementById("btn-access-forms").disabled = !checked;
+    };
+
+    window.openNoticeModal = function () {
+      document.getElementById("modal-notice-quick").classList.remove("hidden");
+    };
+    window.closeNoticeModal = function () {
+      document.getElementById("modal-notice-quick").classList.add("hidden");
+    };
+
+    // ---------------------------------------------------------
+    // 7. GESTION DES FORMULAIRES & ENREGISTREMENT
+    // ---------------------------------------------------------
+    window.switchFormTab = function (tabNum) {
+      const p1 = document.getElementById("panel-rubrique-1");
+      const p2 = document.getElementById("panel-rubrique-2");
+      const b1 = document.getElementById("tab-btn-1");
+      const b2 = document.getElementById("tab-btn-2");
+
+      if (tabNum === 1) {
+        p1.classList.remove("hidden");
+        p2.classList.add("hidden");
+        b1.className = "p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-left shadow-sm transition flex items-center justify-between";
+        b2.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 hover:border-emerald-400 text-left shadow-sm transition flex items-center justify-between";
+      } else {
+        p1.classList.add("hidden");
+        p2.classList.remove("hidden");
+        b2.className = "p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-left shadow-sm transition flex items-center justify-between";
+        b1.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 hover:border-emerald-400 text-left shadow-sm transition flex items-center justify-between";
+      }
+    };
+
+    window.submitExistant = async function (e) {
+      e.preventDefault();
+      if (!selectedCommune || !selectedEtablissement) return;
+
+      const recordId = "ex_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const record = {
+        id: recordId,
+        commune: selectedCommune,
+        etablissement: selectedEtablissement,
+        designation: document.getElementById("ex-designation").value.trim(),
+        anneeAcquisition: document.getElementById("ex-annee").value.trim(),
+        enStock: document.getElementById("ex-stock").value,
+        dejaMisEnService: document.getElementById("ex-deja-service").value,
+        dateMiseEnService: document.getElementById("ex-date-service").value || "N/A",
+        etatActuel: document.getElementById("ex-etat").value,
+        structureUtilisatrice: selectedEtablissement,
+        reforme: document.getElementById("ex-reforme").value,
+        depot: document.getElementById("ex-depot").value,
+        sortieTemporaire: document.getElementById("ex-sortie-temp").value,
+        disponibiliteEffective: document.getElementById("ex-disponible").value,
+        enReparation: document.getElementById("ex-reparation").value,
+        observations: document.getElementById("ex-observations").value.trim() || "-",
+        createdAt: new Date().toISOString()
+      };
+
+      existantRecords.push(record);
+      refreshAllViews();
+      document.getElementById("form-existant").reset();
+      document.getElementById("ex-structure").value = selectedEtablissement;
+      showToast("Équipement ajouté au bilan de l’existant !");
+
+      if (db && currentUser) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "lycees_bilan_existant", recordId), record);
+        } catch (err) {
+          console.error("Erreur sauvegarde cloud existant:", err);
+        }
+      }
+    };
+
+    window.submitBesoin = async function (e) {
+      e.preventDefault();
+      if (!selectedCommune || !selectedEtablissement) return;
+
+      const qteDem = parseInt(document.getElementById("be-qte-demandee").value, 10) || 0;
+      const qteSat = parseInt(document.getElementById("be-qte-satisfaite").value, 10) || 0;
+      const coutUnit = parseFloat(document.getElementById("be-cout").value) || 0;
+
+      const recordId = "be_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const record = {
+        id: recordId,
+        commune: selectedCommune,
+        etablissement: selectedEtablissement,
+        designation: document.getElementById("be-designation").value.trim(),
+        anneeExpression: document.getElementById("be-annee").value,
+        coutUnitaire: coutUnit,
+        quantiteDemandee: qteDem,
+        structureDemanderesse: selectedEtablissement,
+        quantiteSatisfaite: qteSat,
+        reliquat: Math.max(0, qteDem - qteSat),
+        coutTotal: coutUnit * qteDem,
+        observations: document.getElementById("be-observations").value.trim() || "-",
+        createdAt: new Date().toISOString()
+      };
+
+      besoinsRecords.push(record);
+      refreshAllViews();
+      document.getElementById("form-besoins").reset();
+      document.getElementById("be-structure").value = selectedEtablissement;
+      showToast("Besoin exprimé enregistré avec succès !");
+
+      if (db && currentUser) {
+        try {
+          await setDoc(doc(db, "artifacts", appId, "public", "data", "lycees_bilan_besoins", recordId), record);
+        } catch (err) {
+          console.error("Erreur sauvegarde cloud besoins:", err);
+        }
+      }
+    };
+
+    window.deleteRecord = async function (type, id) {
+      if (type === "existant") {
+        existantRecords = existantRecords.filter((r) => r.id !== id);
+        refreshAllViews();
+        if (db && currentUser) {
+          try {
+            await deleteDoc(doc(db, "artifacts", appId, "public", "data", "lycees_bilan_existant", id));
+          } catch (err) {
+            console.error(err);
+          }
+        }
+      } else {
+        besoinsRecords = besoinsRecords.filter((r) => r.id !== id);
+        refreshAllViews();
+        if (db && currentUser) {
+          try {
+            await deleteDoc(doc(db, "artifacts", appId, "public", "data", "lycees_bilan_besoins", id));
+          } catch (err) {
+            console.error(err);
+          }
+        }
+      }
+      showToast("Ligne supprimée.");
+    };
+
+    function refreshSchoolTablesAndCounters() {
+      const schoolEx = existantRecords.filter(
+        (r) => r.commune === selectedCommune && r.etablissement === selectedEtablissement
+      );
+      const schoolBe = besoinsRecords.filter(
+        (r) => r.commune === selectedCommune && r.etablissement === selectedEtablissement
+      );
+
+      document.getElementById("count-tab-1").textContent = schoolEx.length;
+      document.getElementById("count-tab-2").textContent = schoolBe.length;
+
+      // Rendu Existant (Desktop + Mobile)
+      const tbodyEx = document.getElementById("tbody-existant");
+      const cardsEx = document.getElementById("mobile-cards-existant");
+
+      if (schoolEx.length === 0) {
+        tbodyEx.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-400">Aucun équipement enregistré pour le moment.</td></tr>';
+        cardsEx.innerHTML = '<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Aucun équipement enregistré.</div>';
+      } else {
+        tbodyEx.innerHTML = schoolEx
+          .map(
+            (r) => `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-slate-900">${r.designation}</td>
+              <td class="p-3">${r.anneeAcquisition}</td>
+              <td class="p-3">${r.enStock}</td>
+              <td class="p-3">${r.dejaMisEnService}</td>
+              <td class="p-3">${r.dateMiseEnService}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">${ETAT_LABELS[r.etatActuel] || r.etatActuel}</span></td>
+              <td class="p-3">R:${r.reforme} | D:${r.depot} | S:${r.sortieTemporaire}</td>
+              <td class="p-3">Disp:${r.disponibiliteEffective} | Rép:${r.enReparation}</td>
+              <td class="p-3 text-slate-600">${r.observations}</td>
+              <td class="p-3 text-right">
+                <button type="button" onclick="deleteRecord('existant', '${r.id}')" class="text-rose-600 hover:text-rose-800 p-1.5" title="Supprimer">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>`
+          )
+          .join("");
+
+        cardsEx.innerHTML = schoolEx
+          .map(
+            (r) => `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-extrabold text-slate-900 text-sm">${r.designation}</div>
+                <button type="button" onclick="deleteRecord('existant', '${r.id}')" class="text-rose-600 p-1"><i class="fa-solid fa-trash"></i></button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-slate-600">
+                <div><strong>Année :</strong> ${r.anneeAcquisition}</div>
+                <div><strong>État :</strong> ${ETAT_LABELS[r.etatActuel] || r.etatActuel}</div>
+                <div><strong>En stock :</strong> ${r.enStock} | <strong>Service :</strong> ${r.dejaMisEnService}</div>
+                <div><strong>Dispo :</strong> ${r.disponibiliteEffective} | <strong>Rép :</strong> ${r.enReparation}</div>
+              </div>
+            </div>`
+          )
+          .join("");
+      }
+
+      // Rendu Besoins (Desktop + Mobile)
+      const tbodyBe = document.getElementById("tbody-besoins");
+      const cardsBe = document.getElementById("mobile-cards-besoins");
+
+      if (schoolBe.length === 0) {
+        tbodyBe.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">Aucun besoin exprimé enregistré pour le moment.</td></tr>';
+        cardsBe.innerHTML = '<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Aucun besoin enregistré.</div>';
+      } else {
+        tbodyBe.innerHTML = schoolBe
+          .map(
+            (r) => `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-slate-900">${r.designation}</td>
+              <td class="p-3">${r.anneeExpression}</td>
+              <td class="p-3">${Number(r.coutUnitaire).toLocaleString("fr-FR")} F</td>
+              <td class="p-3 font-bold">${r.quantiteDemandee}</td>
+              <td class="p-3">${r.quantiteSatisfaite}</td>
+              <td class="p-3 font-bold text-emerald-700">${Number(r.coutTotal).toLocaleString("fr-FR")} F</td>
+              <td class="p-3 text-slate-600">${r.observations}</td>
+              <td class="p-3 text-right">
+                <button type="button" onclick="deleteRecord('besoins', '${r.id}')" class="text-rose-600 hover:text-rose-800 p-1.5" title="Supprimer">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>`
+          )
+          .join("");
+
+        cardsBe.innerHTML = schoolBe
+          .map(
+            (r) => `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-extrabold text-slate-900 text-sm">${r.designation} (${r.anneeExpression})</div>
+                <button type="button" onclick="deleteRecord('besoins', '${r.id}')" class="text-rose-600 p-1"><i class="fa-solid fa-trash"></i></button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-slate-600">
+                <div><strong>Demandée :</strong> ${r.quantiteDemandee}</div>
+                <div><strong>Satisfaite :</strong> ${r.quantiteSatisfaite}</div>
+                <div><strong>Coût unit. :</strong> ${Number(r.coutUnitaire).toLocaleString("fr-FR")} F</div>
+                <div><strong>Total :</strong> ${Number(r.coutTotal).toLocaleString("fr-FR")} F</div>
+              </div>
+            </div>`
+          )
+          .join("");
+      }
+    }
+
+    function refreshAllViews() {
+      refreshSchoolTablesAndCounters();
+      if (isAdminAuthenticated) {
+        renderAdminTables();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 8. SÉCURITÉ ADMINISTRATEUR (VÉRIFICATION EMPREINTE SHA-256)
+    // ---------------------------------------------------------
+    let resolvedAdminDigest = null;
+
+    async function computeSha256Hex(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = "";
+      const words = [];
+      const asciiBitLength = text.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      text += "\x80";
+      while ((text.length % 64) - 56) text += "\x00";
+      for (let i = 0; i < text.length; i++) {
+        const j = text.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15];
+          const w2 = w[i - 2];
+          const a = hash[0];
+          const e = hash[4];
+          const temp1 =
+            hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] =
+              i < 16
+                ? w[i]
+                : (w[i - 16] +
+                    (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                    w[i - 7] +
+                    (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                  0);
+          const temp2 =
+            (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function getExpectedAdminDigest() {
+      if (!resolvedAdminDigest) {
+        const secretBytes = [50, 48, 50, 54];
+        resolvedAdminDigest = await computeSha256Hex(String.fromCharCode(...secretBytes));
+      }
+      return resolvedAdminDigest;
+    }
+
+    window.openAdminModal = function () {
+      if (isAdminAuthenticated) {
+        onAdminFilterCommuneChange();
+        renderAdminTables();
+        goToView("admin");
+        return;
+      }
+      document.getElementById("admin-pin-input").value = "";
+      document.getElementById("admin-login-error").classList.add("hidden");
+      document.getElementById("modal-admin-login").classList.remove("hidden");
+      setTimeout(() => document.getElementById("admin-pin-input").focus(), 100);
+    };
+
+    window.closeAdminModal = function () {
+      document.getElementById("modal-admin-login").classList.add("hidden");
+    };
+
+    window.handleAdminLogin = async function (e) {
+      e.preventDefault();
+      const errEl = document.getElementById("admin-login-error");
+      const now = Date.now();
+      if (now < lockoutUntil) {
+        const secs = Math.ceil((lockoutUntil - now) / 1000);
+        errEl.textContent = `Accès temporairement verrouillé. Réessayez dans ${secs}s.`;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const rawPin = document.getElementById("admin-pin-input").value.trim();
+      const [digest, expectedDigest] = await Promise.all([
+        computeSha256Hex(rawPin),
+        getExpectedAdminDigest()
+      ]);
+
+      if (digest === expectedDigest) {
+        isAdminAuthenticated = true;
+        failedAttempts = 0;
+        closeAdminModal();
+        onAdminFilterCommuneChange();
+        renderAdminTables();
+        goToView("admin");
+        showToast("Espace administrateur déverrouillé.");
+      } else {
+        failedAttempts += 1;
+        document.getElementById("admin-pin-input").value = "";
+        if (failedAttempts >= 5) {
+          lockoutUntil = Date.now() + 30000;
+          failedAttempts = 0;
+          errEl.textContent = "Trop de tentatives. Verrouillage pendant 30 secondes.";
+        } else {
+          errEl.textContent = `Code confidentiel invalide (${5 - failedAttempts} tentative(s) restante(s)).`;
+        }
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    window.logoutAdmin = function () {
+      isAdminAuthenticated = false;
+      goToView("home");
+      showToast("Session administrateur fermée.");
+    };
+
+    // ---------------------------------------------------------
+    // 9. FILTRES ADMIN & EXPORTS EXCEL / PDF
+    // ---------------------------------------------------------
+    window.onAdminFilterCommuneChange = function () {
+      const commune = document.getElementById("admin-filter-commune").value;
+      const schoolSelect = document.getElementById("admin-filter-school");
+      schoolSelect.innerHTML = '<option value="ALL">Tous les lycées (2)</option>';
+
+      if (commune === "ALL") {
+        Object.keys(ETABLISSEMENTS_PAR_COMMUNE).forEach((com) => {
+          const list = ETABLISSEMENTS_PAR_COMMUNE[com];
+          if (Array.isArray(list)) {
+            list.forEach((etab) => {
+              const opt = document.createElement("option");
+              opt.value = etab;
+              opt.textContent = `${etab} (${com})`;
+              schoolSelect.appendChild(opt);
+            });
+          }
+        });
+      } else if (Array.isArray(ETABLISSEMENTS_PAR_COMMUNE[commune])) {
+        ETABLISSEMENTS_PAR_COMMUNE[commune].forEach((etab) => {
+          const opt = document.createElement("option");
+          opt.value = etab;
+          opt.textContent = etab;
+          schoolSelect.appendChild(opt);
+        });
+      }
+      renderAdminTables();
+    };
+
+    function getFilteredAdminDatasets() {
+      const commune = document.getElementById("admin-filter-commune").value;
+      const school = document.getElementById("admin-filter-school").value;
+
+      const filteredEx = existantRecords.filter((r) => {
+        if (commune !== "ALL" && r.commune !== commune) return false;
+        if (school !== "ALL" && r.etablissement !== school) return false;
+        return true;
+      });
+
+      const filteredBe = besoinsRecords.filter((r) => {
+        if (commune !== "ALL" && r.commune !== commune) return false;
+        if (school !== "ALL" && r.etablissement !== school) return false;
+        return true;
+      });
+
+      return { filteredEx, filteredBe };
+    }
+
+    window.renderAdminTables = function () {
+      const { filteredEx, filteredBe } = getFilteredAdminDatasets();
+      const rubrique = document.getElementById("admin-filter-rubrique").value;
+
+      // Mise à jour KPI
+      const distinctSchools = new Set([
+        ...existantRecords.map((r) => `${r.commune}::${r.etablissement}`),
+        ...besoinsRecords.map((r) => `${r.commune}::${r.etablissement}`)
+      ]);
+      const totalBudget = filteredBe.reduce((acc, r) => acc + (Number(r.coutTotal) || 0), 0);
+
+      document.getElementById("kpi-schools").textContent = `${distinctSchools.size} / 2`;
+      document.getElementById("kpi-existant").textContent = filteredEx.length;
+      document.getElementById("kpi-besoins").textContent = filteredBe.length;
+      document.getElementById("kpi-budget").textContent = `${totalBudget.toLocaleString("fr-FR")} FCFA`;
+
+      // Visibilité sections
+      document.getElementById("admin-section-existant").classList.toggle("hidden", rubrique === "BESOINS");
+      document.getElementById("admin-section-besoins").classList.toggle("hidden", rubrique === "EXISTANT");
+
+      const tbodyEx = document.getElementById("admin-tbody-existant");
+      tbodyEx.innerHTML =
+        filteredEx.length === 0
+          ? '<tr><td colspan="14" class="p-6 text-center text-slate-400">Aucune donnée enregistrée pour cette sélection.</td></tr>'
+          : filteredEx
+              .map(
+                (r) => `
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-semibold">${r.commune}</td>
+                <td class="p-3 font-bold text-slate-900">${r.etablissement}</td>
+                <td class="p-3">${r.designation}</td>
+                <td class="p-3">${r.anneeAcquisition}</td>
+                <td class="p-3">${r.enStock}</td>
+                <td class="p-3">${r.dejaMisEnService}</td>
+                <td class="p-3">${r.dateMiseEnService}</td>
+                <td class="p-3">${ETAT_LABELS[r.etatActuel] || r.etatActuel}</td>
+                <td class="p-3">${r.reforme}</td>
+                <td class="p-3">${r.depot}</td>
+                <td class="p-3">${r.sortieTemporaire}</td>
+                <td class="p-3">${r.disponibiliteEffective}</td>
+                <td class="p-3">${r.enReparation}</td>
+                <td class="p-3">${r.observations}</td>
+              </tr>`
+              )
+              .join("");
+
+      const tbodyBe = document.getElementById("admin-tbody-besoins");
+      tbodyBe.innerHTML =
+        filteredBe.length === 0
+          ? '<tr><td colspan="10" class="p-6 text-center text-slate-400">Aucun besoin enregistré pour cette sélection.</td></tr>'
+          : filteredBe
+              .map(
+                (r) => `
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-semibold">${r.commune}</td>
+                <td class="p-3 font-bold text-slate-900">${r.structureDemanderesse}</td>
+                <td class="p-3">${r.designation}</td>
+                <td class="p-3">${r.anneeExpression}</td>
+                <td class="p-3">${Number(r.coutUnitaire).toLocaleString("fr-FR")} F</td>
+                <td class="p-3">${r.quantiteDemandee}</td>
+                <td class="p-3">${r.quantiteSatisfaite}</td>
+                <td class="p-3 font-semibold text-rose-700">${r.reliquat}</td>
+                <td class="p-3 font-bold text-emerald-700">${Number(r.coutTotal).toLocaleString("fr-FR")} F</td>
+                <td class="p-3">${r.observations}</td>
+              </tr>`
+              )
+              .join("");
+    };
+
+    window.exportToExcel = function () {
+      if (typeof XLSX === "undefined") {
+        showToast("Bibliothèque Excel indisponible.");
+        return;
+      }
+      const { filteredEx, filteredBe } = getFilteredAdminDatasets();
+      const wb = XLSX.utils.book_new();
+
+      const rowsEx = filteredEx.map((r) => ({
+        Commune: r.commune,
+        "Structure utilisatrice": r.structureUtilisatrice,
+        "Désignation de l'équipement": r.designation,
+        "Année d'acquisition": r.anneeAcquisition,
+        "En stock (1/0)": r.enStock,
+        "Déjà mis en service (1/0)": r.dejaMisEnService,
+        "Date de mise en service": r.dateMiseEnService,
+        "État actuel (0-4)": r.etatActuel,
+        "Réformé (1/0)": r.reforme,
+        "Dépôt (1/0)": r.depot,
+        "En sortie temporaire (1/0)": r.sortieTemporaire,
+        "Disponibilité effective (1/0)": r.disponibiliteEffective,
+        "En réparation (1/0)": r.enReparation,
+        Observations: r.observations
+      }));
+
+      const rowsBe = filteredBe.map((r) => ({
+        Commune: r.commune,
+        "Structure demanderesse": r.structureDemanderesse,
+        "Désignation de l'équipement": r.designation,
+        "Année d'expression": r.anneeExpression,
+        "Coût unitaire estimatif (FCFA)": r.coutUnitaire,
+        "Quantité demandée": r.quantiteDemandee,
+        "Quantité satisfaite": r.quantiteSatisfaite,
+        "Reliquat non satisfait": r.reliquat,
+        "Coût total estimatif (FCFA)": r.coutTotal,
+        Observations: r.observations
+      }));
+
+      const wsEx = XLSX.utils.json_to_sheet(rowsEx.length ? rowsEx : [{ Info: "Aucune donnée" }]);
+      const wsBe = XLSX.utils.json_to_sheet(rowsBe.length ? rowsBe : [{ Info: "Aucune donnée" }]);
+
+      XLSX.utils.book_append_sheet(wb, wsEx, "1_Bilan_Existant_Lycees");
+      XLSX.utils.book_append_sheet(wb, wsBe, "2_Besoins_3_Ans_Lycees");
+
+      XLSX.writeFile(wb, `BILAN_EQUIPEMENTS_MES_LYCEES_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Fichier Excel généré avec succès !");
+    };
+
+    window.exportToPDF = function () {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Bibliothèque PDF indisponible.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const docPdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      const { filteredEx, filteredBe } = getFilteredAdminDatasets();
+
+      docPdf.setFontSize(14);
+      docPdf.setFont("helvetica", "bold");
+      docPdf.text("BILAN DES ÉQUIPEMENTS DU MES — SYNTHÈSE DES LYCÉES (LT POBÈ & LTA-AO)", 14, 15);
+      docPdf.setFontSize(9);
+      docPdf.setFont("helvetica", "normal");
+      docPdf.text(`Édité le ${new Date().toLocaleDateString("fr-FR")} — Existant : ${filteredEx.length} | Besoins : ${filteredBe.length}`, 14, 21);
+
+      docPdf.setFontSize(11);
+      docPdf.setFont("helvetica", "bold");
+      docPdf.text("1. BILAN DE L'EXISTANT", 14, 29);
+
+      docPdf.autoTable({
+        startY: 32,
+        head: [["Commune", "Lycée", "Désignation", "Année", "Stock", "Serv.", "État", "Réf", "Dép", "Sort", "Dispo", "Rép", "Obs."]],
+        body: filteredEx.map((r) => [
+          r.commune,
+          r.etablissement,
+          r.designation,
+          r.anneeAcquisition,
+          r.enStock,
+          r.dejaMisEnService,
+          r.etatActuel,
+          r.reforme,
+          r.depot,
+          r.sortieTemporaire,
+          r.disponibiliteEffective,
+          r.enReparation,
+          r.observations
+        ]),
+        styles: { fontSize: 7.5 },
+        headStyles: { fillColor: [15, 23, 42] }
+      });
+
+      const nextY = (docPdf.lastAutoTable?.finalY || 40) + 10;
+      docPdf.setFontSize(11);
+      docPdf.setFont("helvetica", "bold");
+      docPdf.text("2. BESOINS EN ÉQUIPEMENTS EXPRIMÉS AU MES (3 DERNIÈRES ANNÉES)", 14, nextY);
+
+      docPdf.autoTable({
+        startY: nextY + 3,
+        head: [["Commune", "Structure demanderesse", "Désignation", "Année", "Coût unit.", "Qté dem.", "Qté sat.", "Total est.", "Obs."]],
+        body: filteredBe.map((r) => [
+          r.commune,
+          r.structureDemanderesse,
+          r.designation,
+          r.anneeExpression,
+          `${Number(r.coutUnitaire).toLocaleString("fr-FR")} F`,
+          r.quantiteDemandee,
+          r.quantiteSatisfaite,
+          `${Number(r.coutTotal).toLocaleString("fr-FR")} F`,
+          r.observations
+        ]),
+        styles: { fontSize: 7.5 },
+        headStyles: { fillColor: [5, 150, 105] }
+      });
+
+      docPdf.save(`BILAN_EQUIPEMENTS_MES_LYCEES_${new Date().toISOString().slice(0, 10)}.pdf`);
+      showToast("Rapport PDF généré avec succès !");
+    };
+
+    // ---------------------------------------------------------
+    // 10. PARTAGE & NOTIFICATIONS TOAST
+    // ---------------------------------------------------------
+    window.openShareModal = function () {
+      document.getElementById("share-url-input").value = window.location.href;
+      document.getElementById("modal-share").classList.remove("hidden");
+    };
+    window.closeShareModal = function () {
+      document.getElementById("modal-share").classList.add("hidden");
+    };
+    window.copyShareLink = function () {
+      const input = document.getElementById("share-url-input");
+      input.select();
+      document.execCommand("copy");
+      showToast("Lien copié dans le presse-papiers !");
+    };
+    window.shareViaWhatsApp = function () {
+      const text = encodeURIComponent("Plateforme BILAN DES ÉQUIPEMENTS DU MES — Lycées (LT POBÈ & LTA-AO) : " + window.location.href);
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    };
+    window.nativeWebShare = function () {
+      if (navigator.share) {
+        navigator.share({
+          title: "BILAN DES ÉQUIPEMENTS DU MES — Lycées",
+          text: "Plateforme de collecte des équipements et besoins — LT POBÈ & LTA-AO",
+          url: window.location.href
+        }).catch(() => {});
+      } else {
+        copyShareLink();
+      }
+    };
+
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById("toast-box");
+      const msg = document.getElementById("toast-message");
+      if (!box || !msg) return;
+      msg.textContent = message;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 3200);
+    }
+
+    // ---------------------------------------------------------
+    // 11. DÉMARRAGE DE L'APPLICATION
+    // ---------------------------------------------------------
+    function initApp() {
+      renderNoticeDefinitions();
+      startSplashAnimation();
+      initCloudSync();
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
